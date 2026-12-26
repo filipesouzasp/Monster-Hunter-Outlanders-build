@@ -49,6 +49,8 @@ import { validateGuideInput, type GuideFormInput } from '../lib/guidesService';
 import { BuddyCrest, CharacterCrest, ItemEmblem } from './Artwork';
 import { useItemLanguage } from '../lib/itemLanguage';
 import { ItemLanguageToggle } from './ItemLanguageToggle';
+import { computeArmorSkillTotals } from '../data/equipmentSkills';
+import { ArmorSkillsSummary } from './ArmorSkillsSummary';
 
 interface GuideCreatorModalProps {
   open: boolean;
@@ -238,6 +240,11 @@ export const GuideCreatorModal: React.FC<GuideCreatorModalProps> = ({
   const activeSetBonuses = useMemo(
     () => computeArmorSetBonuses(armorPieces),
     [armorPieces]
+  );
+
+  const activeSkillTotals = useMemo(
+    () => computeArmorSkillTotals(armorPieces, activeSetBonuses),
+    [armorPieces, activeSetBonuses]
   );
 
   const visageDeck = useMemo(() => computeVisageDeck(visageCards), [visageCards]);
@@ -947,6 +954,9 @@ export const GuideCreatorModal: React.FC<GuideCreatorModalProps> = ({
                     </div>
                   )}
                 </div>
+
+                {/* Live Equipment Skill Totals (Informações da Habilidade) */}
+                <ArmorSkillsSummary skills={activeSkillTotals} />
               </div>
 
               {/* 3. VISAGE 5-SLOT DECK BUILDER (COST LIMIT 12 · CORE +2 PTS / SUB +1 PT) */}

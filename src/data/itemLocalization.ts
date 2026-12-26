@@ -130,7 +130,7 @@ export const ITEM_LOCALIZATION_BY_ID: Record<string, LocalizedPair> = {
   'armor-rathalos': { pt: 'Conjunto Rathalos', en: 'Rathalos Set' },
   'armor-rathian': { pt: 'Conjunto Rathian', en: 'Rathian Set' },
   'armor-pink-rathian': {
-    pt: 'Conjunto Rathian Rosa (Rath Heart)',
+    pt: 'Conjunto Coração Rath Radiante',
     en: 'Pink Rathian (Rath Heart) Set',
   },
   'armor-radiant-rathalos': {
@@ -164,6 +164,9 @@ export const ITEM_LOCALIZATION_BY_ID: Record<string, LocalizedPair> = {
     pt: 'Conjunto Legiana Radiante',
     en: 'Radiant Legiana Set',
   },
+
+  // === ARMAS VERIFICADAS NO JOGO (PT-BR) ===
+  'wpn-dawnlit-joyeuse': { pt: 'Joiosa da Alvorada', en: 'Dawnlit Joyeuse' },
 
   // === CONSUMÍVEIS & MATERIAIS COM NOME OFICIAL PT-BR / EN VERIFICADO ===
   'item-verdant-dew': { pt: 'Orvalho Verde', en: 'Verdant Dew' },

@@ -33,6 +33,8 @@ import { BuddyCrest, CharacterCrest, ItemEmblem } from './Artwork';
 import { useItemLanguage } from '../lib/itemLanguage';
 import { ItemLanguageToggle } from './ItemLanguageToggle';
 import { clearBuildQueryParam, shareGuide } from '../lib/shareGuide';
+import { computeArmorSkillTotals } from '../data/equipmentSkills';
+import { ArmorSkillsSummary } from './ArmorSkillsSummary';
 
 interface GuidesViewProps {
   guides: CommunityGuide[];
@@ -201,6 +203,13 @@ export const GuidesView: React.FC<GuidesViewProps> = ({
   const activePieceBonuses = useMemo(
     () => (activeSelected ? computeArmorSetBonuses(activeSelected.armorPieces) : []),
     [activeSelected]
+  );
+  const activeSkillTotals = useMemo(
+    () =>
+      activeSelected
+        ? computeArmorSkillTotals(activeSelected.armorPieces, activePieceBonuses)
+        : [],
+    [activeSelected, activePieceBonuses]
   );
   const activeVisageDeck = useMemo(() => {
     if (!activeSelected) return null;
@@ -938,6 +947,12 @@ export const GuidesView: React.FC<GuidesViewProps> = ({
                         </div>
                       ))}
                     </div>
+                  </div>
+                )}
+
+                {activeSkillTotals.length > 0 && (
+                  <div className="pt-3 border-t border-black/[0.08] dark:border-white/[0.08]">
+                    <ArmorSkillsSummary skills={activeSkillTotals} compact />
                   </div>
                 )}
               </div>
