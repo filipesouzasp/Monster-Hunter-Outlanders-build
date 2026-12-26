@@ -14,6 +14,8 @@ import {
   type WeaponClassType,
 } from '../data/types';
 import { BuddyCrest, ItemEmblem } from './Artwork';
+import { useItemLanguage } from '../lib/itemLanguage';
+import { ItemLanguageToggle } from './ItemLanguageToggle';
 
 type CatalogTab = 'Todos' | ItemCategory | 'Pets (Buddies)';
 
@@ -34,6 +36,7 @@ export const ItemsView: React.FC = () => {
   const [visageCostFilter, setVisageCostFilter] = useState<'Todos' | 4 | 3 | 2 | 1>('Todos');
   const [visageSetFilter, setVisageSetFilter] = useState<string>('Todos');
   const [search, setSearch] = useState('');
+  const { lang, formatItemName, getAltItemName, formatInkSet } = useItemLanguage();
   const [selectedItem, setSelectedItem] = useState<ItemData | null>(null);
   const [selectedBuddy, setSelectedBuddy] = useState<BuddyData | null>(null);
 
@@ -54,20 +57,26 @@ export const ItemsView: React.FC = () => {
         }
       }
       if (!q) return true;
+      const locName = formatItemName(item).toLowerCase();
+      const altName = (getAltItemName(item) ?? '').toLowerCase();
+      const locInk = formatInkSet(item.visageSetName).toLowerCase();
       return (
         item.name.toLowerCase().includes(q) ||
+        locName.includes(q) ||
+        altName.includes(q) ||
         item.description.toLowerCase().includes(q) ||
         item.effect.toLowerCase().includes(q) ||
         item.shortTag.toLowerCase().includes(q) ||
         (item.weaponType ?? '').toLowerCase().includes(q) ||
         (item.weaponSkill ?? '').toLowerCase().includes(q) ||
         (item.visageSetName ?? '').toLowerCase().includes(q) ||
+        locInk.includes(q) ||
         (item.visageMainStat ?? '').toLowerCase().includes(q) ||
         (item.visageSubBonus ?? '').toLowerCase().includes(q) ||
         (item.skills ?? []).some((s) => s.toLowerCase().includes(q))
       );
     });
-  }, [category, weaponFilter, visageCostFilter, visageSetFilter, search]);
+  }, [category, weaponFilter, visageCostFilter, visageSetFilter, search, formatItemName, getAltItemName, formatInkSet]);
 
   const filteredBuddies = useMemo(() => {
     if (category !== 'Pets (Buddies)' && category !== 'Todos') return [];
@@ -96,17 +105,26 @@ export const ItemsView: React.FC = () => {
           </p>
         </div>
 
-        <div className="relative w-full lg:w-72 shrink-0">
-          <Search className="w-4 h-4 text-[#7d776e] dark:text-[#8d887f] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar arma, set, pet ou skill..."
-            className="w-full pl-10 pr-4 py-2.5 text-sm bg-white dark:bg-[#15171b] border border-black/[0.12] dark:border-white/[0.1] rounded-lg text-[#1a1815] dark:text-[#f2eee7] placeholder:text-[#8d877d] dark:placeholder:text-[#7c776f] focus:outline-none focus:border-[#d96b27] transition-colors"
-          />
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <ItemLanguageToggle />
+          <div className="relative w-full sm:w-64 lg:w-72 shrink-0">
+            <Search className="w-4 h-4 text-[#7d776e] dark:text-[#8d887f] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar arma, set, pet ou skill..."
+              className="w-full pl-10 pr-4 py-2.5 text-sm bg-white dark:bg-[#15171b] border border-black/[0.12] dark:border-white/[0.1] rounded-lg text-[#1a1815] dark:text-[#f2eee7] placeholder:text-[#8d877d] dark:placeholder:text-[#7c776f] focus:outline-none focus:border-[#d96b27] transition-colors"
+            />
+          </div>
         </div>
       </div>
+
+      {lang === 'pt' && category === 'Armas' && (
+        <p className="text-xs text-[#6f6960] dark:text-[#9d988f] bg-[#eae5dc]/60 dark:bg-[#15171b] border border-black/[0.06] dark:border-white/[0.08] rounded-lg px-3.5 py-2">
+          Nomes oficiais verificados em PT-BR são exibidos para Ink Sets, Visagens, conjuntos de armadura e materiais. Armas individuais sem nome oficial PT-BR divulgado mantêm o nome original para evitar traduções inventadas.
+        </p>
+      )}
 
       {/* Category tabs */}
       <div className="space-y-3">
@@ -172,7 +190,7 @@ export const ItemsView: React.FC = () => {
               <option value="Todos">Todos os conjuntos Ink</option>
               {INK_SET_ITEMS.map((ink) => (
                 <option key={ink.id} value={ink.name}>
-                  {ink.name}
+                  {formatInkSet(ink.name)}
                 </option>
               ))}
             </select>
@@ -291,8 +309,13 @@ export const ItemsView: React.FC = () => {
                       )}
                     </div>
                     <h4 className="font-semibold text-[#1a1815] dark:text-[#f2eee7] text-base leading-snug">
-                      {item.name}
+                      {formatItemName(item)}
                     </h4>
+                    {getAltItemName(item) && (
+                      <div className="text-[11px] text-[#7d776e] dark:text-[#8d887f]">
+                        {getAltItemName(item)}
+                      </div>
+                    )}
                     {item.weaponSkill && (
                       <div className="text-[11px] font-semibold text-[#c25d1f] dark:text-[#f08b49]">
                         {item.weaponSkill}
@@ -300,7 +323,7 @@ export const ItemsView: React.FC = () => {
                     )}
                     {item.visageSetName && (
                       <div className="text-[11px] font-semibold text-[#b56a0e] dark:text-[#f0b65e]">
-                        {item.visageSetName}
+                        {formatInkSet(item.visageSetName)}
                         {item.visageCost && item.visageCost >= 3
                           ? ' · Core: +2 pts / Sub: +1 pt'
                           : ' · Sub: +1 pt'}
@@ -400,8 +423,13 @@ export const ItemsView: React.FC = () => {
                     )}
                   </div>
                   <h3 className="mt-1 font-display text-3xl font-bold text-[#1a1815] dark:text-[#f2eee7]">
-                    {selectedItem.name}
+                    {formatItemName(selectedItem)}
                   </h3>
+                  {getAltItemName(selectedItem) && (
+                    <p className="text-xs text-[#7d776e] dark:text-[#8d887f]">
+                      {getAltItemName(selectedItem)}
+                    </p>
+                  )}
                   <p className="text-xs text-[#b56a0e] dark:text-[#f0b65e] mt-0.5">
                     {selectedItem.shortTag}
                   </p>
@@ -435,7 +463,7 @@ export const ItemsView: React.FC = () => {
                   <div>
                     <dt className="text-xs text-[#6f6960] dark:text-[#9d988f]">Conjunto Ink</dt>
                     <dd className="mt-0.5 font-semibold text-[#b56a0e] dark:text-[#f0b65e]">
-                      {selectedItem.visageSetName}
+                      {formatInkSet(selectedItem.visageSetName)}
                     </dd>
                   </div>
                   <div>

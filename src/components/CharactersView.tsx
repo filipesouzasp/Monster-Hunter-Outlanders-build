@@ -10,6 +10,7 @@ import {
   type RoleType,
 } from '../data/types';
 import { BuddyCrest, CharacterCrest } from './Artwork';
+import { useItemLanguage } from '../lib/itemLanguage';
 
 interface CharactersViewProps {
   onCreateGuideFor: (character: CharacterData) => void;
@@ -39,6 +40,7 @@ export const CharactersView: React.FC<CharactersViewProps> = ({
   onViewGuidesFor,
   guideCounts,
 }) => {
+  const { lang, formatItemNameByString, formatInkSet } = useItemLanguage();
   const [roleFilter, setRoleFilter] = useState<'all' | RoleType>('all');
   const [elementFilter, setElementFilter] = useState<'Todos' | ElementType>('Todos');
   const [search, setSearch] = useState('');
@@ -353,7 +355,7 @@ export const CharactersView: React.FC<CharactersViewProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               <div className="space-y-3">
                 <h3 className="font-display text-xl font-bold text-[#1a1815] dark:text-[#f2eee7]">
-                  Composição meta (EN)
+                  Composição meta ({lang === 'pt' ? 'PT-BR' : 'EN'})
                 </h3>
                 <dl className="space-y-2.5 text-sm">
                   <div className="flex justify-between gap-4 border-b border-black/[0.06] dark:border-white/[0.06] pb-2">
@@ -366,12 +368,14 @@ export const CharactersView: React.FC<CharactersViewProps> = ({
                   </div>
                   <div className="flex justify-between gap-4 border-b border-black/[0.06] dark:border-white/[0.06] pb-2">
                     <dt className="text-[#6f6960] dark:text-[#9d988f]">Visage Core</dt>
-                    <dd className="text-[#1a1815] dark:text-[#f2eee7] text-right">{selected.recommendedVisage}</dd>
+                    <dd className="text-[#1a1815] dark:text-[#f2eee7] text-right">
+                      {formatItemNameByString(selected.recommendedVisage)}
+                    </dd>
                   </div>
                   <div className="flex justify-between gap-4 border-b border-black/[0.06] dark:border-white/[0.06] pb-2">
                     <dt className="text-[#6f6960] dark:text-[#9d988f]">Set Visage</dt>
                     <dd className="text-[#b56a0e] dark:text-[#f0b65e] text-right font-medium">
-                      {selected.recommendedVisageSet}
+                      {formatInkSet(selected.recommendedVisageSet)}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-4">

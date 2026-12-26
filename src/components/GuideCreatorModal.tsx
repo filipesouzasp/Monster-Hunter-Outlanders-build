@@ -47,6 +47,8 @@ import {
 } from '../data/types';
 import { validateGuideInput, type GuideFormInput } from '../lib/guidesService';
 import { BuddyCrest, CharacterCrest, ItemEmblem } from './Artwork';
+import { useItemLanguage } from '../lib/itemLanguage';
+import { ItemLanguageToggle } from './ItemLanguageToggle';
 
 interface GuideCreatorModalProps {
   open: boolean;
@@ -81,6 +83,7 @@ function SelectableItemCard({
   onSelect: () => void;
   footerHint?: string;
 }) {
+  const { formatItemName, getAltItemName } = useItemLanguage();
   return (
     <button
       type="button"
@@ -94,8 +97,15 @@ function SelectableItemCard({
       <ItemEmblem item={item} size="sm" />
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex items-start justify-between gap-2">
-          <div className="text-xs font-bold text-[#1a1815] dark:text-[#f2eee7] leading-snug">
-            {item.name}
+          <div>
+            <div className="text-xs font-bold text-[#1a1815] dark:text-[#f2eee7] leading-snug">
+              {formatItemName(item)}
+            </div>
+            {getAltItemName(item) && (
+              <div className="text-[10px] text-[#7d776e] dark:text-[#8d887f]">
+                {getAltItemName(item)}
+              </div>
+            )}
           </div>
           {selected && <Check className="w-3.5 h-3.5 text-[#d96b27] shrink-0 mt-0.5" />}
         </div>
@@ -157,6 +167,7 @@ export const GuideCreatorModal: React.FC<GuideCreatorModalProps> = ({
   onSignIn,
   onSubmit,
 }) => {
+  const { formatItemName, formatItemNameByString, formatInkSet } = useItemLanguage();
   const defaultChar = initialCharacter ?? CHARACTERS.find((c) => c.id === 'midori') ?? CHARACTERS[0];
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -731,6 +742,12 @@ export const GuideCreatorModal: React.FC<GuideCreatorModalProps> = ({
           {/* STEP 2: Locked Weapon, Mixed Armor 5-slots, Visage Core + Ink Set, Buddy/Pet */}
           {step === 2 && (
             <div className="space-y-8">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-black/[0.06] dark:border-white/[0.06]">
+                <span className="text-xs text-[#6f6960] dark:text-[#9d988f]">
+                  Escolha como visualizar os nomes oficiais de sets, Visagens e itens:
+                </span>
+                <ItemLanguageToggle />
+              </div>
               {/* 1. WEAPON — Locked to character's weapon class AND element */}
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -837,7 +854,7 @@ export const GuideCreatorModal: React.FC<GuideCreatorModalProps> = ({
                             const s = shortArmorName(arm.name);
                             return (
                               <option key={arm.id} value={s}>
-                                {s} ({arm.element || 'Flex'})
+                                {formatItemName(arm)} ({arm.element || 'Flex'})
                               </option>
                             );
                           })}
@@ -1013,14 +1030,14 @@ export const GuideCreatorModal: React.FC<GuideCreatorModalProps> = ({
                               <optgroup label="Custo 4 · Core (+2 pts no conjunto)">
                                 {visageByCost[4].map((v) => (
                                   <option key={v.id} value={v.name}>
-                                    {v.name} — {v.visageSetName}
+                                    {formatItemName(v)} — {formatInkSet(v.visageSetName)}
                                   </option>
                                 ))}
                               </optgroup>
                               <optgroup label="Custo 3 · Core (+2 pts no conjunto)">
                                 {visageByCost[3].map((v) => (
                                   <option key={v.id} value={v.name}>
-                                    {v.name} — {v.visageSetName}
+                                    {formatItemName(v)} — {formatInkSet(v.visageSetName)}
                                   </option>
                                 ))}
                               </optgroup>
@@ -1030,28 +1047,28 @@ export const GuideCreatorModal: React.FC<GuideCreatorModalProps> = ({
                               <optgroup label="Custo 3 (+1 pt)">
                                 {visageByCost[3].map((v) => (
                                   <option key={v.id} value={v.name}>
-                                    {v.name} — {v.visageSetName}
+                                    {formatItemName(v)} — {formatInkSet(v.visageSetName)}
                                   </option>
                                 ))}
                               </optgroup>
                               <optgroup label="Custo 2 (+1 pt)">
                                 {visageByCost[2].map((v) => (
                                   <option key={v.id} value={v.name}>
-                                    {v.name} — {v.visageSetName}
+                                    {formatItemName(v)} — {formatInkSet(v.visageSetName)}
                                   </option>
                                 ))}
                               </optgroup>
                               <optgroup label="Custo 1 · Filler (+1 pt)">
                                 {visageByCost[1].map((v) => (
                                   <option key={v.id} value={v.name}>
-                                    {v.name} — {v.visageSetName}
+                                    {formatItemName(v)} — {formatInkSet(v.visageSetName)}
                                   </option>
                                 ))}
                               </optgroup>
                               <optgroup label="Custo 4 (+1 pt fora do Core)">
                                 {visageByCost[4].map((v) => (
                                   <option key={v.id} value={v.name}>
-                                    {v.name} — {v.visageSetName}
+                                    {formatItemName(v)} — {formatInkSet(v.visageSetName)}
                                   </option>
                                 ))}
                               </optgroup>
@@ -1062,7 +1079,7 @@ export const GuideCreatorModal: React.FC<GuideCreatorModalProps> = ({
                         {cardItem ? (
                           <div className="space-y-1 text-[11px] leading-snug">
                             <div className="text-[10px] font-semibold text-[#b56a0e] dark:text-[#f0b65e]">
-                              {cardItem.visageSetName}
+                              {formatInkSet(cardItem.visageSetName)}
                               {cardItem.element ? ` · ${cardItem.element}` : ''}
                             </div>
                             {cardItem.visageMainStat && (
@@ -1116,7 +1133,7 @@ export const GuideCreatorModal: React.FC<GuideCreatorModalProps> = ({
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="text-xs font-bold text-[#1a1815] dark:text-[#f2eee7]">
-                              {entry.setName}
+                              {formatInkSet(entry.setName)}
                             </span>
                             <span className="text-[11px] font-mono tabular-nums font-bold text-[#c25d1f] dark:text-[#f08b49]">
                               {entry.points} pt{entry.points === 1 ? '' : 's'}
@@ -1127,7 +1144,7 @@ export const GuideCreatorModal: React.FC<GuideCreatorModalProps> = ({
                             {entry.cards
                               .map(
                                 (c) =>
-                                  `${c.name} (${c.slotIndex === 0 ? 'Core ' : 'Sub '}+${c.pointsGiven})`
+                                  `${formatItemNameByString(c.name)} (${c.slotIndex === 0 ? 'Core ' : 'Sub '}+${c.pointsGiven})`
                               )
                               .join(' · ')}
                           </p>
@@ -1548,7 +1565,7 @@ export const GuideCreatorModal: React.FC<GuideCreatorModalProps> = ({
                         <option value="">Selecionar armadura alternativa...</option>
                         {ARMOR_ITEMS.map((a) => (
                           <option key={a.id} value={a.name}>
-                            {a.name}
+                            {formatItemName(a)}
                           </option>
                         ))}
                       </select>
@@ -1560,7 +1577,7 @@ export const GuideCreatorModal: React.FC<GuideCreatorModalProps> = ({
                         <option value="">Visage alternativa...</option>
                         {VISAGE_ITEMS.map((v) => (
                           <option key={v.id} value={v.name}>
-                            {v.name} (Custo {v.visageCost} · {v.visageSetName})
+                            {formatItemName(v)} (Custo {v.visageCost} · {formatInkSet(v.visageSetName)})
                           </option>
                         ))}
                       </select>

@@ -29,6 +29,8 @@ import {
   type CommunityGuide,
 } from '../data/types';
 import { BuddyCrest, CharacterCrest, ItemEmblem } from './Artwork';
+import { useItemLanguage } from '../lib/itemLanguage';
+import { ItemLanguageToggle } from './ItemLanguageToggle';
 
 interface GuidesViewProps {
   guides: CommunityGuide[];
@@ -61,6 +63,7 @@ export const GuidesView: React.FC<GuidesViewProps> = ({
   onDeleteGuide,
   onToggleLike,
 }) => {
+  const { formatItemName, formatItemNameByString, formatInkSet } = useItemLanguage();
   const [sourceFilter, setSourceFilter] = useState<'all' | 'mine'>('all');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<CommunityGuide | null>(null);
@@ -264,15 +267,18 @@ export const GuidesView: React.FC<GuidesViewProps> = ({
           </select>
         </div>
 
-        <div className="relative w-full lg:w-72 shrink-0">
-          <Search className="w-4 h-4 text-[#7d776e] dark:text-[#8d887f] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar arma, set, pet ou autor..."
-            className="w-full pl-10 pr-4 py-2.5 text-sm bg-white dark:bg-[#15171b] border border-black/[0.12] dark:border-white/[0.1] rounded-lg text-[#1a1815] dark:text-[#f2eee7] placeholder:text-[#8d877d] focus:outline-none focus:border-[#d96b27]"
-          />
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <ItemLanguageToggle />
+          <div className="relative w-full sm:w-64 lg:w-72 shrink-0">
+            <Search className="w-4 h-4 text-[#7d776e] dark:text-[#8d887f] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar arma, set, pet ou autor..."
+              className="w-full pl-10 pr-4 py-2.5 text-sm bg-white dark:bg-[#15171b] border border-black/[0.12] dark:border-white/[0.1] rounded-lg text-[#1a1815] dark:text-[#f2eee7] placeholder:text-[#8d877d] focus:outline-none focus:border-[#d96b27]"
+            />
+          </div>
         </div>
       </div>
 
@@ -386,7 +392,9 @@ export const GuidesView: React.FC<GuidesViewProps> = ({
                   <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 pt-3 border-t border-black/[0.06] dark:border-white/[0.06] text-xs">
                     <div className="truncate">
                       <dt className="inline text-[#7d776e] dark:text-[#8d887f]">Arma: </dt>
-                      <dd className="inline text-[#1a1815] dark:text-[#e6e1d8] font-medium">{guide.weaponName}</dd>
+                      <dd className="inline text-[#1a1815] dark:text-[#e6e1d8] font-medium">
+                        {formatItemNameByString(guide.weaponName)}
+                      </dd>
                     </div>
                     <div className="truncate">
                       <dt className="inline text-[#7d776e] dark:text-[#8d887f]">Pet: </dt>
@@ -396,12 +404,16 @@ export const GuidesView: React.FC<GuidesViewProps> = ({
                     </div>
                     <div className="truncate">
                       <dt className="inline text-[#7d776e] dark:text-[#8d887f]">Set: </dt>
-                      <dd className="inline text-[#1a1815] dark:text-[#e6e1d8]">{guide.armorSet}</dd>
+                      <dd className="inline text-[#1a1815] dark:text-[#e6e1d8]">
+                        {formatItemNameByString(guide.armorSet)}
+                      </dd>
                     </div>
                     <div className="truncate">
                       <dt className="inline text-[#7d776e] dark:text-[#8d887f]">Visage: </dt>
                       <dd className="inline text-[#1a1815] dark:text-[#e6e1d8]">
-                        {guide.visageSet || guide.visageCore}
+                        {guide.visageSet
+                          ? formatInkSet(guide.visageSet)
+                          : formatItemNameByString(guide.visageCore)}
                       </dd>
                     </div>
                   </dl>
@@ -600,7 +612,7 @@ export const GuidesView: React.FC<GuidesViewProps> = ({
                     Arma · {activeSelected.weaponType || activeChar?.weapon}
                   </div>
                   <div className="text-sm font-semibold text-[#1a1815] dark:text-[#f2eee7]">
-                    {activeWeaponName}
+                    {activeWeaponItem ? formatItemName(activeWeaponItem) : formatItemNameByString(activeWeaponName)}
                   </div>
                   {activeWeaponItem?.weaponSkill && (
                     <div className="text-[11px] font-semibold text-[#c25d1f] dark:text-[#f08b49]">
@@ -630,7 +642,7 @@ export const GuidesView: React.FC<GuidesViewProps> = ({
                     Armadura / Mixed Set
                   </div>
                   <div className="text-sm font-semibold text-[#1a1815] dark:text-[#f2eee7]">
-                    {activeArmorSet}
+                    {activeArmorItem ? formatItemName(activeArmorItem) : formatItemNameByString(activeArmorSet)}
                   </div>
                   {activeArmorItem && (
                     <>
@@ -655,11 +667,11 @@ export const GuidesView: React.FC<GuidesViewProps> = ({
                         {activeVisageItem?.visageCost ? ` · Custo ${activeVisageItem.visageCost}` : ''}
                       </div>
                       <div className="text-sm font-semibold text-[#1a1815] dark:text-[#f2eee7]">
-                        {activeVisageName}
+                        {activeVisageItem ? formatItemName(activeVisageItem) : formatItemNameByString(activeVisageName)}
                       </div>
                       {activeVisageItem?.visageSetName && (
                         <div className="text-[11px] font-semibold text-[#b56a0e] dark:text-[#f0b65e]">
-                          {activeVisageItem.visageSetName}
+                          {formatInkSet(activeVisageItem.visageSetName)}
                         </div>
                       )}
                       {activeVisageItem?.visageMainStat && (
@@ -682,7 +694,9 @@ export const GuidesView: React.FC<GuidesViewProps> = ({
                         Conjunto Ink principal (2 / 4 pontos)
                       </div>
                       <div className="text-sm font-semibold text-[#1a1815] dark:text-[#f2eee7]">
-                        {activeSelected.visageSet || 'Conjunto elemental'}
+                        {activeSelected.visageSet
+                          ? formatInkSet(activeSelected.visageSet)
+                          : 'Conjunto elemental'}
                       </div>
                       {activeInkItem?.setBonuses && (
                         <div className="space-y-1 pt-1">
@@ -737,14 +751,14 @@ export const GuidesView: React.FC<GuidesViewProps> = ({
                         <div className="flex items-start justify-between gap-2">
                           <span className="text-xs font-bold text-[#1a1815] dark:text-[#f2eee7] leading-snug">
                             {isCore ? 'Core · ' : `Sub ${idx} · `}
-                            {card.name}
+                            {formatItemName(card)}
                           </span>
                           <span className="text-[10px] font-mono tabular-nums font-semibold text-[#c25d1f] dark:text-[#f08b49] shrink-0">
                             C{cost} · +{pts}
                           </span>
                         </div>
                         <div className="text-[10px] font-semibold text-[#b56a0e] dark:text-[#f0b65e]">
-                          {card.visageSetName}
+                          {formatInkSet(card.visageSetName)}
                         </div>
                         {card.visageMainStat && (
                           <p className="text-[11px] text-[#3a3630] dark:text-[#d8d3ca]">
@@ -771,7 +785,7 @@ export const GuidesView: React.FC<GuidesViewProps> = ({
                           className="p-3 rounded-lg bg-[#faf8f4] dark:bg-[#15171b] border border-black/[0.06] dark:border-white/[0.06] space-y-1.5"
                         >
                           <div className="flex items-center justify-between gap-2 text-xs font-bold text-[#1a1815] dark:text-[#f2eee7]">
-                            <span>{entry.setName}</span>
+                            <span>{formatInkSet(entry.setName)}</span>
                             <span className="font-mono text-[#c25d1f] dark:text-[#f08b49]">
                               {entry.points} pt{entry.points === 1 ? '' : 's'}
                             </span>
