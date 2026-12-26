@@ -28,6 +28,8 @@ import { ItemsView } from './components/ItemsView';
 import { UpdatesView } from './components/UpdatesView';
 import { GuidesView } from './components/GuidesView';
 import { GuideCreatorModal } from './components/GuideCreatorModal';
+import { PWAInstallButton } from './components/PWAInstallButton';
+import { OfflineIndicator } from './components/OfflineIndicator';
 
 type SectionId = 'personagens' | 'itens' | 'builds' | 'atualizacoes';
 
@@ -261,7 +263,8 @@ export default function App() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
+            <PWAInstallButton compact />
             <button
               type="button"
               onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
@@ -305,6 +308,9 @@ export default function App() {
                 {item.label}
               </button>
             ))}
+            <div className="pt-2 mt-1 border-t border-black/[0.06] dark:border-white/[0.08]">
+              <PWAInstallButton />
+            </div>
           </div>
         )}
       </header>
@@ -526,6 +532,7 @@ export default function App() {
           {toast}
         </div>
       )}
+      <OfflineIndicator />
     </div>
   );
 }

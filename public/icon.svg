@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="108" fill="#0e0f11"/>
+  <rect x="28" y="28" width="456" height="456" rx="88" fill="#15171c" stroke="#d96b27" stroke-opacity="0.35" stroke-width="6"/>
+  <!-- Geometric Hunter Emblem (Shield + Blade Crest) -->
+  <path d="M256 96 L388 156 L364 316 L256 416 L148 316 L124 156 Z" fill="#1d2027" stroke="#d96b27" stroke-width="16" stroke-linejoin="round"/>
+  <path d="M256 138 L310 250 L256 364 L202 250 Z" fill="#d96b27"/>
+  <path d="M256 168 L286 250 L256 334 L226 250 Z" fill="#f5975d"/>
+  <circle cx="256" cy="250" r="18" fill="#0e0f11"/>
+</svg>
