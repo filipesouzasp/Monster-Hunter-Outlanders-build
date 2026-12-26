@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, Flame, Shield, Sparkles, Swords, ThumbsUp } from 'lucide-react';
 import {
+  computeBuildStatHighlights,
   formatEquipmentSkillName,
   type ComputedSkillTotal,
   type EquipmentSkillKind,
@@ -36,6 +37,11 @@ export const ArmorSkillsSummary: React.FC<ArmorSkillsSummaryProps> = ({
     skills[0]?.meta.levels ? skills[0].name : null
   );
 
+  const highlights = useMemo(
+    () => computeBuildStatHighlights(skills, lang),
+    [skills, lang]
+  );
+
   if (skills.length === 0) {
     return (
       <div className="p-4 rounded-xl bg-white dark:bg-[#0e0f11]/60 border border-black/[0.08] dark:border-white/[0.08] space-y-1.5">
@@ -43,27 +49,61 @@ export const ArmorSkillsSummary: React.FC<ArmorSkillsSummaryProps> = ({
           {title}
         </div>
         <p className="text-xs text-[#6f6960] dark:text-[#9d988f]">
-          Selecione peças nos 5 slots de armadura acima para somar automaticamente o nível de cada habilidade (ex: Mais dano de fogo Nv. 7/7, Elemento Crítico Nv. 3/3).
+          Selecione peças nos 5 slots de armadura acima para somar automaticamente o nível de cada habilidade (ex: Mais dano de fogo Nv. 7/7, Elemento Crítico Nv. 3/3) e ver os bônus de dano elemental e afinidade.
         </p>
       </div>
     );
   }
 
   return (
-    <div className="p-4 rounded-xl bg-white dark:bg-[#0e0f11]/60 border border-[#b56a0e]/35 space-y-3">
+    <div className="p-4 rounded-xl bg-white dark:bg-[#0e0f11]/60 border border-[#b56a0e]/35 space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h4 className="text-sm font-bold text-[#1a1815] dark:text-[#f2eee7]">
             {title}
           </h4>
           <p className="text-[11px] text-[#6f6960] dark:text-[#9d988f]">
-            Soma das 5 peças equipadas + bônus de 2 peças ativos. Toque em uma habilidade para ver detalhes e níveis.
+            Soma das 5 peças equipadas + bônus de 2 peças ativos. Toque em uma habilidade para ver fontes e níveis.
           </p>
         </div>
         <span className="text-[11px] font-mono tabular-nums font-semibold text-[#b56a0e] dark:text-[#f0b65e]">
           {skills.filter((s) => s.isMaxed).length} no máx. · {skills.length} ativas
         </span>
       </div>
+
+      {/* Stat Highlights Strip (Dano Elemental +% / Bônus de Afinidade / Crítico) */}
+      {highlights.length > 0 && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+          {highlights.map((h) => (
+            <div
+              key={h.label}
+              className="p-2.5 rounded-lg bg-[#faf8f4] dark:bg-[#15171b] border border-black/[0.07] dark:border-white/[0.08] space-y-0.5"
+            >
+              <div className="text-[10px] font-medium text-[#6f6960] dark:text-[#9d988f] truncate">
+                {h.label}
+              </div>
+              <div
+                className={`text-sm font-mono font-bold tabular-nums ${
+                  h.tone === 'element'
+                    ? 'text-[#c25d1f] dark:text-[#f5975d]'
+                    : h.tone === 'affinity'
+                    ? 'text-[#b56a0e] dark:text-[#f0b65e]'
+                    : h.tone === 'defense'
+                    ? 'text-[#1c6a9e] dark:text-[#6bb8e8]'
+                    : 'text-[#1a1815] dark:text-[#f2eee7]'
+                }`}
+              >
+                {h.value}
+              </div>
+              {h.sublabel && (
+                <div className="text-[10px] text-[#7d776e] dark:text-[#8d887f] truncate">
+                  {h.sublabel}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className={`grid grid-cols-1 ${compact ? 'md:grid-cols-2' : 'sm:grid-cols-2'} gap-2.5`}>
         {skills.map((skill) => {
@@ -131,7 +171,6 @@ export const ArmorSkillsSummary: React.FC<ArmorSkillsSummaryProps> = ({
                   </div>
                 </div>
 
-                {/* Progress Bar */}
                 <div className="h-1.5 w-full rounded-full bg-black/[0.08] dark:bg-white/[0.1] overflow-hidden">
                   <div
                     className={`h-full rounded-full transition-all ${

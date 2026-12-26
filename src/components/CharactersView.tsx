@@ -11,6 +11,12 @@ import {
 } from '../data/types';
 import { BuddyCrest, CharacterCrest } from './Artwork';
 import { useItemLanguage } from '../lib/itemLanguage';
+import { computeArmorSetBonuses } from '../data/armorUtils';
+import {
+  computeArmorSkillTotals,
+  computeRecommendedArmorPieces,
+} from '../data/equipmentSkills';
+import { ArmorSkillsSummary } from './ArmorSkillsSummary';
 
 interface CharactersViewProps {
   onCreateGuideFor: (character: CharacterData) => void;
@@ -63,6 +69,24 @@ export const CharactersView: React.FC<CharactersViewProps> = ({
   }, [roleFilter, elementFilter, search]);
 
   const selectedBuddy = selected ? findBuddyByName(selected.buddy) : undefined;
+
+  const selectedMetaPieces = useMemo(
+    () => (selected ? computeRecommendedArmorPieces(selected.recommendedArmor) : []),
+    [selected]
+  );
+
+  const selectedMetaBonuses = useMemo(
+    () => (selectedMetaPieces.length > 0 ? computeArmorSetBonuses(selectedMetaPieces) : []),
+    [selectedMetaPieces]
+  );
+
+  const selectedMetaSkills = useMemo(
+    () =>
+      selectedMetaPieces.length > 0
+        ? computeArmorSkillTotals(selectedMetaPieces, selectedMetaBonuses)
+        : [],
+    [selectedMetaPieces, selectedMetaBonuses]
+  );
 
   return (
     <section className="space-y-8">
@@ -398,6 +422,14 @@ export const CharactersView: React.FC<CharactersViewProps> = ({
                 </ul>
               </div>
             </div>
+
+            {selectedMetaSkills.length > 0 && (
+              <ArmorSkillsSummary
+                skills={selectedMetaSkills}
+                title={`Informações da Habilidade · Build Meta (${selected.name})`}
+                compact
+              />
+            )}
           </div>
         </div>
       )}
