@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { ArrowRight, BookOpen, Menu, Moon, Sun, X } from 'lucide-react';
+import { ArrowRight, BookOpen, Check, Copy, Menu, Moon, Share2, Sun, X } from 'lucide-react';
 import { BUDDIES } from './data/buddies';
 import { CHARACTERS } from './data/characters';
 import { ITEMS } from './data/items';
@@ -30,6 +30,8 @@ import { GuidesView } from './components/GuidesView';
 import { GuideCreatorModal } from './components/GuideCreatorModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { useItemLanguage } from './lib/itemLanguage';
+import { copyGuideUrl, getGuideShareUrl, shareGuide } from './lib/shareGuide';
 
 type SectionId = 'personagens' | 'itens' | 'builds' | 'atualizacoes';
 
@@ -61,10 +63,20 @@ export default function App() {
   const [guidesError, setGuidesError] = useState<string | null>(null);
   const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
 
+  const { formatItemNameByString, formatInkSet } = useItemLanguage();
   const [characterFilterForGuides, setCharacterFilterForGuides] = useState('all');
   const [creatorOpen, setCreatorOpen] = useState(false);
   const [creatorInitialChar, setCreatorInitialChar] = useState<CharacterData | null>(null);
   const [editingGuide, setEditingGuide] = useState<CommunityGuide | null>(null);
+  const [pendingBuildId, setPendingBuildId] = useState<string | null>(() => {
+    try {
+      return new URLSearchParams(window.location.search).get('build');
+    } catch {
+      return null;
+    }
+  });
+  const [justPublishedGuide, setJustPublishedGuide] = useState<CommunityGuide | null>(null);
+  const [copiedPublished, setCopiedPublished] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -93,16 +105,18 @@ export default function App() {
     return unsub;
   }, []);
 
-  const loadGuides = async () => {
+  const loadGuides = async (): Promise<CommunityGuide[]> => {
     setGuidesLoading(true);
     setGuidesError(null);
     try {
       const list = await fetchPublishedGuides();
       setCommunityGuides(list);
+      return list;
     } catch {
       setGuidesError(
         'Não foi possível carregar as builds da comunidade agora. Tente recarregar a página em instantes.'
       );
+      return [];
     } finally {
       setGuidesLoading(false);
     }
@@ -179,15 +193,21 @@ export default function App() {
     if (!user) throw new Error('Faça login com o Google para salvar sua build.');
     if (editingId) {
       await updateCommunityGuide(editingId, input, user.displayName || 'Caçador');
+      await loadGuides();
       setToast('Build atualizada com sucesso.');
     } else {
-      await createCommunityGuide(input, {
+      const newId = await createCommunityGuide(input, {
         uid: user.uid,
         displayName: user.displayName,
       });
+      const fresh = await loadGuides();
+      const created = fresh.find((g) => g.id === newId) ?? null;
+      setCopiedPublished(false);
+      if (created) {
+        setJustPublishedGuide(created);
+      }
       setToast('Build publicada para a comunidade.');
     }
-    await loadGuides();
     setActiveSection('builds');
     const el = document.getElementById('workspace');
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -470,6 +490,9 @@ export default function App() {
               onEditGuide={openEdit}
               onDeleteGuide={handleDeleteGuide}
               onToggleLike={handleToggleLike}
+              initialGuideId={pendingBuildId}
+              onInitialGuideHandled={() => setPendingBuildId(null)}
+              onNotify={(msg) => setToast(msg)}
             />
           )}
 
@@ -523,6 +546,131 @@ export default function App() {
         onSignIn={handleSignIn}
         onSubmit={handleSubmitGuide}
       />
+
+      {justPublishedGuide && (
+        <div
+          className="fixed inset-0 z-[65] flex items-center justify-center bg-black/75 p-4"
+          onClick={() => setJustPublishedGuide(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="share-published-title"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-[#faf8f4] dark:bg-[#15171b] border border-black/[0.1] dark:border-white/[0.12] rounded-2xl p-6 sm:p-7 space-y-5"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-[#c25d1f] dark:text-[#f08b49]">
+                  Build publicada!
+                </p>
+                <h3
+                  id="share-published-title"
+                  className="font-display text-2xl font-bold text-[#1a1815] dark:text-[#f2eee7] leading-tight"
+                >
+                  {justPublishedGuide.title}
+                </h3>
+                <p className="text-xs text-[#6f6960] dark:text-[#9d988f]">
+                  {justPublishedGuide.characterName} · {justPublishedGuide.weaponName}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setJustPublishedGuide(null)}
+                aria-label="Fechar"
+                className="p-1.5 rounded-lg text-[#6f6960] dark:text-[#9d988f] hover:text-[#1a1815] dark:hover:text-[#f2eee7] cursor-pointer shrink-0"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <p className="text-sm text-[#5d574e] dark:text-[#a6a198]">
+              Compartilhe o link direto para que outros caçadores abram essa build imediatamente.
+            </p>
+
+            <input
+              type="text"
+              readOnly
+              value={getGuideShareUrl(justPublishedGuide.id)}
+              onFocus={(e) => e.currentTarget.select()}
+              aria-label="Link da build"
+              className="w-full px-3 py-2 text-xs font-mono bg-white dark:bg-[#0e0f11] border border-black/[0.12] dark:border-white/[0.12] rounded-lg text-[#1a1815] dark:text-[#e6e1d8]"
+            />
+
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <button
+                type="button"
+                onClick={async () => {
+                  const res = await shareGuide(justPublishedGuide, {
+                    armorLabel: formatItemNameByString(justPublishedGuide.armorSet),
+                    visageLabel: justPublishedGuide.visageSet
+                      ? formatInkSet(justPublishedGuide.visageSet)
+                      : formatItemNameByString(justPublishedGuide.visageCore),
+                  });
+                  if (res === 'shared') {
+                    setToast('Build compartilhada!');
+                  } else if (res === 'copied') {
+                    setCopiedPublished(true);
+                    setToast('Link da build copiado!');
+                  } else if (res === 'error') {
+                    setToast('Não foi possível copiar o link.');
+                  }
+                }}
+                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold bg-[#d96b27] text-white rounded-lg hover:bg-[#c25d1f] transition-colors cursor-pointer"
+              >
+                <Share2 className="w-4 h-4" />
+                Compartilhar build
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const ok = await copyGuideUrl(justPublishedGuide.id);
+                  if (ok) {
+                    setCopiedPublished(true);
+                    setToast('Link da build copiado!');
+                  } else {
+                    setToast('Não foi possível copiar o link.');
+                  }
+                }}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold bg-[#eae5dc] dark:bg-[#22252c] text-[#1a1815] dark:text-[#f2eee7] rounded-lg hover:bg-[#ddd6ca] dark:hover:bg-[#2d313a] transition-colors cursor-pointer"
+              >
+                {copiedPublished ? (
+                  <>
+                    <Check className="w-4 h-4 text-[#2f8f5b] dark:text-[#4fc986]" />
+                    Copiado!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-4 h-4" />
+                    Copiar link
+                  </>
+                )}
+              </button>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-2 border-t border-black/[0.06] dark:border-white/[0.08]">
+              <button
+                type="button"
+                onClick={() => {
+                  const id = justPublishedGuide.id;
+                  setJustPublishedGuide(null);
+                  setPendingBuildId(id);
+                }}
+                className="text-xs font-medium text-[#c25d1f] dark:text-[#f08b49] hover:underline cursor-pointer"
+              >
+                Ver build
+              </button>
+              <button
+                type="button"
+                onClick={() => setJustPublishedGuide(null)}
+                className="px-3 py-1.5 text-xs font-medium text-[#5d574e] dark:text-[#a6a198] hover:text-[#1a1815] dark:hover:text-[#f2eee7] cursor-pointer"
+              >
+                Fechar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {toast && (
         <div

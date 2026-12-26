@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { type User } from 'firebase/auth';
 import {
   Heart,
@@ -7,6 +7,7 @@ import {
   Pencil,
   Plus,
   Search,
+  Share2,
   Trash2,
   X,
 } from 'lucide-react';
@@ -31,6 +32,7 @@ import {
 import { BuddyCrest, CharacterCrest, ItemEmblem } from './Artwork';
 import { useItemLanguage } from '../lib/itemLanguage';
 import { ItemLanguageToggle } from './ItemLanguageToggle';
+import { clearBuildQueryParam, shareGuide } from '../lib/shareGuide';
 
 interface GuidesViewProps {
   guides: CommunityGuide[];
@@ -46,6 +48,9 @@ interface GuidesViewProps {
   onEditGuide: (guide: CommunityGuide) => void;
   onDeleteGuide: (guide: CommunityGuide) => Promise<void>;
   onToggleLike: (guide: CommunityGuide) => Promise<void>;
+  initialGuideId?: string | null;
+  onInitialGuideHandled?: () => void;
+  onNotify?: (message: string) => void;
 }
 
 export const GuidesView: React.FC<GuidesViewProps> = ({
@@ -62,6 +67,9 @@ export const GuidesView: React.FC<GuidesViewProps> = ({
   onEditGuide,
   onDeleteGuide,
   onToggleLike,
+  initialGuideId,
+  onInitialGuideHandled,
+  onNotify,
 }) => {
   const { formatItemName, formatItemNameByString, formatInkSet } = useItemLanguage();
   const [sourceFilter, setSourceFilter] = useState<'all' | 'mine'>('all');
@@ -92,6 +100,40 @@ export const GuidesView: React.FC<GuidesViewProps> = ({
   const openBuild = (guide: CommunityGuide) => {
     setReaderTab('main');
     setSelected(guide);
+  };
+
+  const closeReader = () => {
+    setSelected(null);
+    clearBuildQueryParam();
+  };
+
+  useEffect(() => {
+    if (!initialGuideId) return;
+    const match = guides.find((g) => g.id === initialGuideId);
+    if (match) {
+      openBuild(match);
+      onInitialGuideHandled?.();
+    } else if (!loading) {
+      onInitialGuideHandled?.();
+      onNotify?.('Build compartilhada não encontrada.');
+    }
+  }, [initialGuideId, guides, loading, onInitialGuideHandled, onNotify]);
+
+  const handleShare = async (guide: CommunityGuide, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    const result = await shareGuide(guide, {
+      armorLabel: formatItemNameByString(guide.armorSet),
+      visageLabel: guide.visageSet
+        ? formatInkSet(guide.visageSet)
+        : formatItemNameByString(guide.visageCore),
+    });
+    if (result === 'shared') {
+      onNotify?.('Build compartilhada!');
+    } else if (result === 'copied') {
+      onNotify?.('Link da build copiado!');
+    } else if (result === 'error') {
+      onNotify?.('Não foi possível copiar o link.');
+    }
   };
 
   const handleLike = async (guide: CommunityGuide, e?: React.MouseEvent) => {
@@ -443,6 +485,15 @@ export const GuidesView: React.FC<GuidesViewProps> = ({
                   </div>
 
                   <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={(e) => void handleShare(guide, e)}
+                      aria-label="Compartilhar build"
+                      title="Compartilhar build"
+                      className="p-1.5 rounded-md text-[#5d574e] dark:text-[#a6a198] hover:text-[#c25d1f] dark:hover:text-[#f08b49] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] cursor-pointer"
+                    >
+                      <Share2 className="w-3.5 h-3.5" />
+                    </button>
                     {isOwner && (
                       <>
                         <button
@@ -527,7 +578,7 @@ export const GuidesView: React.FC<GuidesViewProps> = ({
       {activeSelected && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 sm:p-6"
-          onClick={() => setSelected(null)}
+          onClick={closeReader}
         >
           <div
             role="dialog"
@@ -560,14 +611,24 @@ export const GuidesView: React.FC<GuidesViewProps> = ({
                   {activeSelected.isReference ? ' (Build de referência)' : ''}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setSelected(null)}
-                aria-label="Fechar"
-                className="p-2 rounded-lg text-[#6f6960] dark:text-[#9d988f] hover:text-[#1a1815] dark:hover:text-[#f2eee7] cursor-pointer shrink-0"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => void handleShare(activeSelected)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold bg-[#d96b27] text-white rounded-lg hover:bg-[#c25d1f] transition-colors cursor-pointer"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Compartilhar</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={closeReader}
+                  aria-label="Fechar"
+                  className="p-2 rounded-lg text-[#6f6960] dark:text-[#9d988f] hover:text-[#1a1815] dark:hover:text-[#f2eee7] cursor-pointer shrink-0"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
 
             {activeSelected.hasAltBuild && (
