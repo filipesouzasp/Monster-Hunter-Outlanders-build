@@ -35,6 +35,7 @@ import { ItemLanguageToggle } from './ItemLanguageToggle';
 import { clearBuildQueryParam, shareGuide } from '../lib/shareGuide';
 import { computeArmorSkillTotals } from '../data/equipmentSkills';
 import { ArmorSkillsSummary } from './ArmorSkillsSummary';
+import { getCharacterInsights, isInsightEntry } from '../data/insights';
 
 interface GuidesViewProps {
   guides: CommunityGuide[];
@@ -1020,39 +1021,86 @@ export const GuidesView: React.FC<GuidesViewProps> = ({
               </div>
             )}
 
-            {/* Priority Skills WITH DESCRIPTIONS */}
-            <div className="space-y-4">
-              <h3 className="font-display text-2xl font-bold text-[#1a1815] dark:text-[#f2eee7]">
-                Skills prioritárias e descrições
-              </h3>
-              <ol className="divide-y divide-black/[0.06] dark:divide-white/[0.06] border-t border-b border-black/[0.08] dark:border-white/[0.08]">
-                {activeSelected.prioritySkills.map((sk, idx) => {
-                  const detail = findSkillDescription(sk);
-                  return (
-                    <li key={`${sk}-${idx}`} className="py-3.5 flex items-start gap-4 text-sm">
-                      <span className="font-mono tabular-nums text-xs text-[#b56a0e] dark:text-[#f0b65e] w-8 pt-0.5 shrink-0">
-                        0{idx + 1}.
-                      </span>
-                      <div className="space-y-0.5">
-                        <div className="font-semibold text-[#1a1815] dark:text-[#f2eee7]">
-                          {sk}
-                          {detail?.cooldown ? (
-                            <span className="ml-2 text-xs font-normal text-[#6f6960] dark:text-[#9d988f]">
-                              · Recarga {detail.cooldown}
-                            </span>
-                          ) : null}
-                        </div>
-                        {detail && (
-                          <p className="text-xs text-[#5d574e] dark:text-[#a6a198] leading-relaxed">
-                            {detail.description}
-                          </p>
-                        )}
+            {/* Percepções (Insights) + Priority Skills WITH DESCRIPTIONS */}
+            {(() => {
+              const insightEntries = activeSelected.prioritySkills.filter(isInsightEntry);
+              const combatSkills = activeSelected.prioritySkills.filter((sk) => !isInsightEntry(sk));
+              const charInsights = getCharacterInsights(activeSelected.characterId);
+              return (
+                <>
+                  {insightEntries.length > 0 && (
+                    <div className="p-5 rounded-xl bg-white dark:bg-[#0e0f11]/60 border border-[#b56a0e]/35 space-y-3">
+                      <h3 className="font-display text-2xl font-bold text-[#1a1815] dark:text-[#f2eee7]">
+                        Percepções da build (Insights)
+                      </h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        {insightEntries.map((raw, idx) => {
+                          const cleanName = raw.replace(/^percep[cç][aã]o:\s*/i, '').trim();
+                          const matchedNode = charInsights?.nodes.find((n) =>
+                            cleanName.toLowerCase().includes(n.name.toLowerCase())
+                          );
+                          return (
+                            <div
+                              key={`${raw}-${idx}`}
+                              className="p-3 rounded-lg bg-[#faf8f4] dark:bg-[#15171b] border border-[#b56a0e]/25 space-y-1"
+                            >
+                              <div className="flex items-start justify-between gap-2 text-xs font-bold text-[#1a1815] dark:text-[#f2eee7]">
+                                <span>{cleanName}</span>
+                                {matchedNode?.cost && (
+                                  <span className="font-mono text-[10px] text-[#b56a0e] dark:text-[#f0b65e] shrink-0">
+                                    {matchedNode.cost} pts
+                                  </span>
+                                )}
+                              </div>
+                              {matchedNode && (
+                                <p className="text-[11px] text-[#5d574e] dark:text-[#a6a198] leading-snug">
+                                  {matchedNode.effect}
+                                </p>
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
-                    </li>
-                  );
-                })}
-              </ol>
-            </div>
+                    </div>
+                  )}
+
+                  {combatSkills.length > 0 && (
+                    <div className="space-y-4">
+                      <h3 className="font-display text-2xl font-bold text-[#1a1815] dark:text-[#f2eee7]">
+                        Skills prioritárias e descrições
+                      </h3>
+                      <ol className="divide-y divide-black/[0.06] dark:divide-white/[0.06] border-t border-b border-black/[0.08] dark:border-white/[0.08]">
+                        {combatSkills.map((sk, idx) => {
+                          const detail = findSkillDescription(sk);
+                          return (
+                            <li key={`${sk}-${idx}`} className="py-3.5 flex items-start gap-4 text-sm">
+                              <span className="font-mono tabular-nums text-xs text-[#b56a0e] dark:text-[#f0b65e] w-8 pt-0.5 shrink-0">
+                                0{idx + 1}.
+                              </span>
+                              <div className="space-y-0.5">
+                                <div className="font-semibold text-[#1a1815] dark:text-[#f2eee7]">
+                                  {sk}
+                                  {detail?.cooldown ? (
+                                    <span className="ml-2 text-xs font-normal text-[#6f6960] dark:text-[#9d988f]">
+                                      · Recarga {detail.cooldown}
+                                    </span>
+                                  ) : null}
+                                </div>
+                                {detail && (
+                                  <p className="text-xs text-[#5d574e] dark:text-[#a6a198] leading-relaxed">
+                                    {detail.description}
+                                  </p>
+                                )}
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
 
             {/* Rotation Order */}
             <div className="space-y-4">

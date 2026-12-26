@@ -17,6 +17,7 @@ import {
   computeRecommendedArmorPieces,
 } from '../data/equipmentSkills';
 import { ArmorSkillsSummary } from './ArmorSkillsSummary';
+import { INSIGHT_SYSTEM_NOTE, getCharacterInsights } from '../data/insights';
 
 interface CharactersViewProps {
   onCreateGuideFor: (character: CharacterData) => void;
@@ -69,6 +70,7 @@ export const CharactersView: React.FC<CharactersViewProps> = ({
   }, [roleFilter, elementFilter, search]);
 
   const selectedBuddy = selected ? findBuddyByName(selected.buddy) : undefined;
+  const selectedInsights = selected ? getCharacterInsights(selected.id) : undefined;
 
   const selectedMetaPieces = useMemo(
     () => (selected ? computeRecommendedArmorPieces(selected.recommendedArmor) : []),
@@ -343,6 +345,67 @@ export const CharactersView: React.FC<CharactersViewProps> = ({
                 ))}
               </div>
             </div>
+
+            {/* Percepções (Insights) */}
+            {selectedInsights && (
+              <div className="p-5 rounded-xl bg-white dark:bg-[#0e0f11]/60 border border-[#b56a0e]/35 space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-display text-2xl font-bold text-[#1a1815] dark:text-[#f2eee7]">
+                        Percepções (Insights)
+                      </h3>
+                      <span
+                        className={`px-2 py-0.5 text-[10px] font-semibold rounded border ${
+                          selectedInsights.priority === 'Alta'
+                            ? 'border-[#d96b27]/40 bg-[#d96b27]/12 text-[#c25d1f] dark:text-[#f5975d]'
+                            : selectedInsights.priority === 'Média'
+                            ? 'border-[#b56a0e]/35 bg-[#b56a0e]/10 text-[#8a4f08] dark:text-[#f0b65e]'
+                            : 'border-black/[0.12] dark:border-white/[0.15] bg-black/[0.04] dark:bg-white/[0.06] text-[#5d574e] dark:text-[#b5b0a6]'
+                        }`}
+                      >
+                        Prioridade {selectedInsights.priority}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#5d574e] dark:text-[#a6a198] leading-relaxed">
+                      {selectedInsights.investmentSummary}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                  {selectedInsights.nodes.map((node) => (
+                    <div
+                      key={node.name}
+                      className="p-3.5 rounded-lg bg-[#faf8f4] dark:bg-[#15171b] border border-black/[0.07] dark:border-white/[0.08] space-y-1.5"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="text-xs font-bold text-[#1a1815] dark:text-[#f2eee7] leading-snug">
+                          {node.name}
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {node.cost && (
+                            <span className="text-[10px] font-mono tabular-nums font-semibold text-[#c25d1f] dark:text-[#f08b49]">
+                              {node.cost} pts
+                            </span>
+                          )}
+                          <span className="text-[10px] text-[#6f6960] dark:text-[#9d988f]">
+                            {node.role}
+                          </span>
+                        </div>
+                      </div>
+                      <p className="text-[11px] text-[#4f4a42] dark:text-[#b5b0a6] leading-snug">
+                        {node.effect}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+
+                <p className="text-[11px] text-[#7d776e] dark:text-[#8d887f] leading-relaxed">
+                  {INSIGHT_SYSTEM_NOTE}
+                </p>
+              </div>
+            )}
 
             {/* Recommended Buddy / Pet */}
             {selectedBuddy && (

@@ -51,6 +51,11 @@ import { useItemLanguage } from '../lib/itemLanguage';
 import { ItemLanguageToggle } from './ItemLanguageToggle';
 import { computeArmorSkillTotals } from '../data/equipmentSkills';
 import { ArmorSkillsSummary } from './ArmorSkillsSummary';
+import {
+  INSIGHT_SYSTEM_NOTE,
+  formatInsightSkillLabel,
+  getCharacterInsights,
+} from '../data/insights';
 
 interface GuideCreatorModalProps {
   open: boolean;
@@ -193,6 +198,7 @@ export const GuideCreatorModal: React.FC<GuideCreatorModalProps> = ({
 
   const [prioritySkills, setPrioritySkills] = useState<string[]>([]);
   const [newSkill, setNewSkill] = useState('');
+  const [newInsight, setNewInsight] = useState('');
   const [rotationSteps, setRotationSteps] = useState<string[]>([]);
   const [newStep, setNewStep] = useState('');
   const [recommendedItems, setRecommendedItems] = useState<string[]>([]);
@@ -213,6 +219,10 @@ export const GuideCreatorModal: React.FC<GuideCreatorModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
 
   const selectedChar = CHARACTERS.find((c) => c.id === characterId) ?? CHARACTERS[0];
+  const selectedInsights = useMemo(
+    () => getCharacterInsights(selectedChar.id),
+    [selectedChar.id]
+  );
   const isFlexChar = selectedChar.weapon === 'Todas as 8 armas';
   const activeWeaponType: WeaponClassType = isFlexChar
     ? flexWeaponType
@@ -389,6 +399,7 @@ export const GuideCreatorModal: React.FC<GuideCreatorModalProps> = ({
       setAltNotes('');
     }
     setNewSkill('');
+    setNewInsight('');
     setNewStep('');
   }, [open, editingGuide, initialCharacter]);
 
@@ -1380,6 +1391,96 @@ export const GuideCreatorModal: React.FC<GuideCreatorModalProps> = ({
                       </li>
                     ))}
                   </ol>
+                )}
+
+                {/* Percepções (Insights) Selector */}
+                {selectedInsights && (
+                  <div className="pt-5 mt-2 border-t border-black/[0.08] dark:border-white/[0.08] space-y-3">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <div>
+                        <h4 className="font-display text-xl font-bold text-[#1a1815] dark:text-[#f2eee7]">
+                          Percepções de {selectedChar.name} (Insights)
+                        </h4>
+                        <p className="text-[11px] text-[#6f6960] dark:text-[#9d988f]">
+                          Prioridade <strong>{selectedInsights.priority}</strong> · Selecione os nós equipados na sua build (entra junto com as skills prioritárias; limite {GUIDE_LIMITS.SKILLS_MAX} itens).
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {selectedInsights.nodes.map((node) => {
+                        const label = formatInsightSkillLabel(node);
+                        const active = prioritySkills.includes(label);
+                        return (
+                          <button
+                            key={label}
+                            type="button"
+                            onClick={() =>
+                              active
+                                ? setPrioritySkills(prioritySkills.filter((i) => i !== label))
+                                : addSkill(label)
+                            }
+                            className={`text-left p-3 rounded-xl border transition-colors cursor-pointer ${
+                              active
+                                ? 'border-[#b56a0e] bg-[#b56a0e]/12 dark:bg-[#f0b65e]/12'
+                                : 'border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#0e0f11]/60 hover:border-[#b56a0e]/50'
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <span className="text-xs font-bold text-[#1a1815] dark:text-[#f2eee7] leading-snug">
+                                {node.name}
+                              </span>
+                              <span className="text-[10px] font-mono text-[#b56a0e] dark:text-[#f0b65e] shrink-0">
+                                {active ? 'Selecionada' : node.cost ? `${node.cost} pts` : node.role}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-[#5d574e] dark:text-[#a6a198] mt-1 leading-snug">
+                              {node.effect}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        maxLength={GUIDE_LIMITS.STEP_MAX - 12}
+                        value={newInsight}
+                        onChange={(e) => setNewInsight(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            const clean = newInsight.trim();
+                            if (clean) {
+                              addSkill(`Percepção: ${clean}`);
+                              setNewInsight('');
+                            }
+                          }
+                        }}
+                        placeholder="Ou digite outra Percepção exata do jogo (ex: Blazing Surge 30 pts)..."
+                        className="flex-1 px-3.5 py-2 text-xs bg-white dark:bg-[#0e0f11] border border-black/[0.12] dark:border-white/[0.12] rounded-lg text-[#1a1815] dark:text-[#f2eee7] focus:outline-none focus:border-[#d96b27]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const clean = newInsight.trim();
+                          if (clean) {
+                            addSkill(`Percepção: ${clean}`);
+                            setNewInsight('');
+                          }
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-[#eae5dc] dark:bg-[#22252c] text-[#1a1815] dark:text-[#f2eee7] rounded-lg cursor-pointer whitespace-nowrap"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        Percepção
+                      </button>
+                    </div>
+
+                    <p className="text-[10px] text-[#7d776e] dark:text-[#8d887f]">
+                      {INSIGHT_SYSTEM_NOTE}
+                    </p>
+                  </div>
                 )}
               </div>
 
