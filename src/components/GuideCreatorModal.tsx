@@ -849,12 +849,17 @@ export const GuideCreatorModal: React.FC<GuideCreatorModalProps> = ({
                           onChange={(e) => setSingleArmorPiece(idx, e.target.value)}
                           className="w-full px-2.5 py-2 text-xs bg-white dark:bg-[#0e0f11] border border-black/[0.12] dark:border-white/[0.12] rounded-lg text-[#1a1815] dark:text-[#f2eee7] focus:outline-none focus:border-[#d96b27]"
                         >
-                          <option value="">Escolher set...</option>
+                          <option value="">Escolher peça...</option>
                           {ARMOR_ITEMS.map((arm) => {
                             const s = shortArmorName(arm.name);
+                            const pieceLabel = formatItemName(arm)
+                              .replace(/^Conjunto\s+(?:de\s+)?/i, '')
+                              .replace(/\s+Set$/i, '')
+                              .replace(/\s*\([^)]*\)\s*/g, ' ')
+                              .trim();
                             return (
                               <option key={arm.id} value={s}>
-                                {formatItemName(arm)} ({arm.element || 'Flex'})
+                                {pieceLabel} ({arm.element || 'Flex'})
                               </option>
                             );
                           })}
@@ -871,7 +876,7 @@ export const GuideCreatorModal: React.FC<GuideCreatorModalProps> = ({
                           </div>
                         ) : (
                           <p className="text-[10px] text-[#7d776e] dark:text-[#8d887f]">
-                            Selecione um conjunto acima para ver a skill desta peça.
+                            Selecione uma peça acima para ver a skill deste slot.
                           </p>
                         )}
                       </div>
