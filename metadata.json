@@ -1,0 +1,6 @@
+{
+  "name": "OutlandersGuia",
+  "description": "Hub brasileiro de Monster Hunter Outlanders com guias da comunidade, personagens, passivas, skills, itens, armaduras e notas de atualização.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

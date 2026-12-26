@@ -1,0 +1,111 @@
+{
+  "entities": {
+    "Guide": {
+      "title": "Guide",
+      "description": "Build de personagem criada pela comunidade com armadura, Visages, skills prioritárias, ordem de rotação, itens e build alternativa opcional.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "title": { "type": "string", "minLength": 4, "maxLength": 90 },
+        "characterId": { "type": "string", "minLength": 1, "maxLength": 50, "pattern": "^[a-z0-9\\-]+$" },
+        "characterName": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "role": { "type": "string", "enum": ["Assault", "Disruptor", "Support", "Flex"] },
+        "element": { "type": "string", "enum": ["Fogo", "Água", "Raio", "Gelo", "Dragão", "Flex"] },
+        "difficulty": { "type": "string", "enum": ["Iniciante", "Intermediário", "Avançado"] },
+        "patchVersion": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "weaponType": { "type": "string", "maxLength": 40 },
+        "weaponName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "armorSet": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "armorPieces": { "type": "array", "description": "Até 5 peças de armadura (Elmo, Peito, Manoplas, Cintura, Pernas)." },
+        "visageCore": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "visageCards": { "type": "array", "description": "Até 5 cartas Visage equipadas (Slot 1 Core + 4 sub-cartas, custo total 12)." },
+        "visageSet": { "type": "string", "maxLength": 60 },
+        "visageDistribution": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "buddyName": { "type": "string", "maxLength": 60 },
+        "prioritySkills": { "type": "array", "description": "Lista ordenada de até 8 skills recomendadas." },
+        "rotationSteps": { "type": "array", "description": "Ordem de execução da rotação de combate (1 a 10 passos)." },
+        "recommendedItems": { "type": "array", "description": "Até 8 consumíveis e materiais recomendados." },
+        "squadmates": { "type": "array", "description": "Até 3 parceiros de esquadrão." },
+        "summary": { "type": "string", "minLength": 10, "maxLength": 1500 },
+        "hasAltBuild": { "type": "boolean", "description": "Indica se há uma segunda build alternativa configurada." },
+        "altScenario": { "type": "string", "maxLength": 50 },
+        "altTitle": { "type": "string", "maxLength": 90 },
+        "altWeaponName": { "type": "string", "maxLength": 80 },
+        "altArmorSet": { "type": "string", "maxLength": 80 },
+        "altVisageCore": { "type": "string", "maxLength": 80 },
+        "altBuddyName": { "type": "string", "maxLength": 60 },
+        "altNotes": { "type": "string", "maxLength": 600 },
+        "likesCount": { "type": "integer", "description": "Contador de curtidas sincronizado atomicamente." },
+        "status": { "type": "string", "enum": ["published", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "authorId",
+        "authorName",
+        "title",
+        "characterId",
+        "characterName",
+        "role",
+        "element",
+        "difficulty",
+        "patchVersion",
+        "weaponName",
+        "armorSet",
+        "armorPieces",
+        "visageCore",
+        "visageDistribution",
+        "prioritySkills",
+        "rotationSteps",
+        "recommendedItems",
+        "squadmates",
+        "summary",
+        "likesCount",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GuideLike": {
+      "title": "GuideLike",
+      "description": "Registro único de curtida de um usuário autenticado em uma build.",
+      "type": "object",
+      "properties": {
+        "guideId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["guideId", "userId", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil público mínimo do caçador (sem e-mail ou PII).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "photoURL": { "type": "string", "maxLength": 300 },
+        "favoriteWeapon": { "type": "string", "maxLength": 50 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "photoURL", "favoriteWeapon", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/guides/{guideId}": {
+      "schema": { "$ref": "#/entities/Guide" },
+      "description": "Builds públicas ou arquivadas publicadas pela comunidade de Monster Hunter Outlanders."
+    },
+    "/guideLikes/{likeId}": {
+      "schema": { "$ref": "#/entities/GuideLike" },
+      "description": "Curtidas individuais de cada caçador em builds da comunidade."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Preferências públicas mínimas do usuário autenticado, sem PII."
+    }
+  }
+}

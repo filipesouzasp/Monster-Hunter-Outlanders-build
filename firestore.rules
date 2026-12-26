@@ -1,0 +1,225 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isStringBounded(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalStringBounded(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isBoundedStringList(arr, minLen, maxLen) {
+      return arr is list
+        && arr.size() >= minLen
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= 240));
+    }
+
+    function isValidGuide(data) {
+      return data.keys().hasAll([
+          'id', 'authorId', 'authorName', 'title', 'characterId', 'characterName',
+          'role', 'element', 'difficulty', 'patchVersion', 'weaponName', 'armorSet',
+          'armorPieces', 'visageCore', 'visageDistribution', 'prioritySkills',
+          'rotationSteps', 'recommendedItems', 'squadmates', 'summary',
+          'likesCount', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'authorId', 'authorName', 'title', 'characterId', 'characterName',
+          'role', 'element', 'difficulty', 'patchVersion', 'weaponType', 'weaponName', 'armorSet',
+          'armorPieces', 'visageCore', 'visageCards', 'visageSet', 'visageDistribution', 'buddyName', 'prioritySkills',
+          'rotationSteps', 'recommendedItems', 'squadmates', 'summary',
+          'hasAltBuild', 'altScenario', 'altTitle', 'altWeaponName',
+          'altArmorSet', 'altVisageCore', 'altBuddyName', 'altNotes',
+          'likesCount', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.authorId)
+        && isStringBounded(data.authorName, 1, 60)
+        && isStringBounded(data.title, 4, 90)
+        && data.characterId is string && data.characterId.size() >= 1 && data.characterId.size() <= 50 && data.characterId.matches('^[a-z0-9\\-]+$')
+        && isStringBounded(data.characterName, 1, 50)
+        && data.role in ['Assault', 'Disruptor', 'Support', 'Flex']
+        && data.element in ['Fogo', 'Água', 'Raio', 'Gelo', 'Dragão', 'Flex']
+        && data.difficulty in ['Iniciante', 'Intermediário', 'Avançado']
+        && isStringBounded(data.patchVersion, 1, 30)
+        && isOptionalStringBounded(data, 'weaponType', 40)
+        && isStringBounded(data.weaponName, 1, 80)
+        && isStringBounded(data.armorSet, 1, 80)
+        && isBoundedStringList(data.armorPieces, 0, 5)
+        && isStringBounded(data.visageCore, 1, 80)
+        && (!('visageCards' in data) || isBoundedStringList(data.visageCards, 0, 5))
+        && isOptionalStringBounded(data, 'visageSet', 60)
+        && isStringBounded(data.visageDistribution, 1, 30)
+        && isOptionalStringBounded(data, 'buddyName', 60)
+        && isBoundedStringList(data.prioritySkills, 1, 8)
+        && isBoundedStringList(data.rotationSteps, 1, 10)
+        && isBoundedStringList(data.recommendedItems, 0, 8)
+        && isBoundedStringList(data.squadmates, 0, 3)
+        && isStringBounded(data.summary, 10, 1500)
+        && (!('hasAltBuild' in data) || data.hasAltBuild is bool)
+        && isOptionalStringBounded(data, 'altScenario', 50)
+        && isOptionalStringBounded(data, 'altTitle', 90)
+        && isOptionalStringBounded(data, 'altWeaponName', 80)
+        && isOptionalStringBounded(data, 'altArmorSet', 80)
+        && isOptionalStringBounded(data, 'altVisageCore', 80)
+        && isOptionalStringBounded(data, 'altBuddyName', 60)
+        && isOptionalStringBounded(data, 'altNotes', 600)
+        && data.likesCount is int && data.likesCount >= 0 && data.likesCount <= 1000000
+        && data.status in ['published', 'archived']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGuideLike(data) {
+      return data.keys().hasAll(['guideId', 'userId', 'createdAt'])
+        && data.keys().hasOnly(['guideId', 'userId', 'createdAt'])
+        && isValidId(data.guideId)
+        && isValidId(data.userId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'photoURL', 'favoriteWeapon', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'photoURL', 'favoriteWeapon', 'updatedAt'])
+        && isValidId(data.uid)
+        && isStringBounded(data.displayName, 1, 60)
+        && isStringBounded(data.photoURL, 0, 300)
+        && isStringBounded(data.favoriteWeapon, 0, 50)
+        && data.updatedAt is timestamp;
+    }
+
+    function likeDocPath(guideId, uid) {
+      return /databases/$(database)/documents/guideLikes/$(guideId + '_' + uid);
+    }
+
+    match /guides/{guideId} {
+      allow get: if isValidId(guideId) && (
+        existing().status == 'published' ||
+        (isSignedIn() && existing().authorId == request.auth.uid)
+      );
+
+      allow list: if resource.data.status == 'published' ||
+        (isSignedIn() && resource.data.authorId == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(guideId)
+        && isValidGuide(incoming())
+        && incoming().id == guideId
+        && incoming().authorId == request.auth.uid
+        && incoming().likesCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(guideId)
+        && isValidGuide(incoming())
+        && incoming().id == existing().id
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && (
+          (
+            existing().authorId == request.auth.uid
+            && incoming().likesCount == existing().likesCount
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'authorName', 'title', 'characterId', 'characterName',
+              'role', 'element', 'difficulty', 'patchVersion',
+              'weaponType', 'weaponName', 'armorSet', 'armorPieces', 'visageCore', 'visageCards', 'visageSet',
+              'visageDistribution', 'buddyName', 'prioritySkills', 'rotationSteps',
+              'recommendedItems', 'squadmates', 'summary',
+              'hasAltBuild', 'altScenario', 'altTitle', 'altWeaponName',
+              'altArmorSet', 'altVisageCore', 'altBuddyName', 'altNotes',
+              'status', 'updatedAt'
+            ])
+          )
+          || (
+            existing().status == 'published'
+            && incoming().likesCount == existing().likesCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['likesCount'])
+            && !exists(likeDocPath(guideId, request.auth.uid))
+            && existsAfter(likeDocPath(guideId, request.auth.uid))
+          )
+          || (
+            existing().status == 'published'
+            && incoming().likesCount == existing().likesCount - 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['likesCount'])
+            && exists(likeDocPath(guideId, request.auth.uid))
+            && !existsAfter(likeDocPath(guideId, request.auth.uid))
+          )
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(guideId)
+        && existing().authorId == request.auth.uid;
+    }
+
+    match /guideLikes/{likeId} {
+      allow get: if isSignedIn() && isValidId(likeId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(likeId)
+        && isValidGuideLike(incoming())
+        && incoming().userId == request.auth.uid
+        && likeId == incoming().guideId + '_' + request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/guides/$(incoming().guideId))
+        && getAfter(/databases/$(database)/documents/guides/$(incoming().guideId)).data.likesCount
+           == get(/databases/$(database)/documents/guides/$(incoming().guideId)).data.likesCount + 1;
+
+      allow delete: if isVerifiedUser()
+        && isValidId(likeId)
+        && existing().userId == request.auth.uid
+        && exists(/databases/$(database)/documents/guides/$(existing().guideId))
+        && getAfter(/databases/$(database)/documents/guides/$(existing().guideId)).data.likesCount
+           == get(/databases/$(database)/documents/guides/$(existing().guideId)).data.likesCount - 1;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'photoURL', 'favoriteWeapon', 'updatedAt'
+        ]);
+    }
+  }
+}
