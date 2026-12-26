@@ -92,7 +92,7 @@ export const ItemsView: React.FC = () => {
             Armas, armaduras, Visages e pets
           </h2>
           <p className="text-sm sm:text-base text-[#5d574e] dark:text-[#a6a198] leading-relaxed">
-            Catálogo técnico sem imagens protegidas: consulte todas as 8 classes de armas, skills de sets/mixed sets, Visages Core (custo 12 · 4-3-3-1-1), conjuntos Ink e Buddies (Palico, Rutaco e Trillan) com suas passivas e ultimates.
+            Consulte todas as 8 classes de armas, conjuntos e mixed sets de armaduras, cartas Visage, conjuntos Ink e pets (Palico, Rutaco e Trillan) com suas passivas e ultimates.
           </p>
         </div>
 

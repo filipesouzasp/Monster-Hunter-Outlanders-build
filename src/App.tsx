@@ -315,7 +315,7 @@ export default function App() {
           <div className="max-w-[1360px] mx-auto px-5 sm:px-8 py-12 sm:py-16">
             <div className="max-w-3xl space-y-5">
               <p className="text-xs font-medium text-[#b56a0e] dark:text-[#f0b65e]">
-                Temporada 1 · Molten Sun &amp; Spark of Blue · Base técnica sem imagens protegidas
+                Temporada 1 · Molten Sun &amp; Spark of Blue
               </p>
 
               <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-[#1a1815] dark:text-[#f2eee7] leading-[1.03] headline-balance">
@@ -323,7 +323,7 @@ export default function App() {
               </h1>
 
               <p className="text-base text-[#5d574e] dark:text-[#a6a198] leading-relaxed max-w-2xl">
-                Cada personagem travado na sua arma correta (com 5 a 6 opções por classe), 5 slots de armadura com descrição individual e cálculo ao vivo dos bônus de 2 / 3 / 5 peças, Visage Core + conjuntos Ink, Pet/Buddy com todas as skills e suporte a 2ª build.
+                Explore personagens, pets, armas, armaduras, Visages e as últimas atualizações do jogo — e monte ou compartilhe suas builds com a comunidade.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -473,12 +473,21 @@ export default function App() {
 
       <footer className="border-t border-black/[0.08] dark:border-white/[0.08] bg-[#ebe7df] dark:bg-[#0b0c0e]">
         <div className="max-w-[1360px] mx-auto px-5 sm:px-8 py-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6 text-xs text-[#6f6960] dark:text-[#8d887f]">
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <div className="font-display text-lg font-bold text-[#1a1815] dark:text-[#f2eee7] tracking-wide">
               OutlandersBuilds
             </div>
             <p>
               Comunidade independente de Monster Hunter Outlanders. Monster Hunter pertence à Capcom / TiMi Studio Group.
+            </p>
+            <p className="text-[#5d574e] dark:text-[#a6a198]">
+              Criado por <span className="font-medium text-[#1a1815] dark:text-[#f2eee7]">Filipe Souza</span> · Contato:{' '}
+              <a
+                href="mailto:filipe.souza.sp1991@gmail.com"
+                className="text-[#b56a0e] dark:text-[#f0b65e] hover:underline"
+              >
+                filipe.souza.sp1991@gmail.com
+              </a>
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-6">
