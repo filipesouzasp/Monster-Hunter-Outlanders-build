@@ -28,9 +28,92 @@
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <style>
+      html { background-color: #f4f1ec; color: #1a1815; }
+      html.dark { background-color: #0e0f11; color: #f2eee7; }
+    </style>
+    <script>
+      (function () {
+        try {
+          var saved = window.localStorage.getItem('outlanders-theme');
+          var isLight = saved === 'light';
+          document.documentElement.classList.toggle('dark', !isLight);
+          var metaTheme = document.querySelector('meta[name="theme-color"]');
+          if (metaTheme) metaTheme.setAttribute('content', isLight ? '#f4f1ec' : '#0e0f11');
+        } catch (e) {}
+
+        var RECOVERY_KEY = 'ob-sw-recovered-at';
+        function canRecover() {
+          try {
+            var last = Number(window.sessionStorage.getItem(RECOVERY_KEY) || '0');
+            return !last || Date.now() - last > 15000;
+          } catch (e) {
+            return false;
+          }
+        }
+        function markRecovered() {
+          try {
+            window.sessionStorage.setItem(RECOVERY_KEY, String(Date.now()));
+          } catch (e) {}
+        }
+        function recoverApp() {
+          if (!canRecover()) return;
+          markRecovered();
+          var tasks = [];
+          try {
+            if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+              tasks.push(
+                navigator.serviceWorker.getRegistrations().then(function (regs) {
+                  return Promise.all(regs.map(function (r) { return r.unregister(); }));
+                })
+              );
+            }
+            if ('caches' in window && window.caches.keys) {
+              tasks.push(
+                window.caches.keys().then(function (keys) {
+                  return Promise.all(keys.map(function (k) { return window.caches.delete(k); }));
+                })
+              );
+            }
+          } catch (e) {}
+          Promise.allSettled(tasks).finally(function () {
+            window.location.reload();
+          });
+        }
+        window.__obRecoverApp = recoverApp;
+
+        function isChunkFailure(msg) {
+          if (!msg) return false;
+          return /ChunkLoadError|Loading chunk|Failed to fetch dynamically imported module|Importing a module script failed|MIME type/i.test(String(msg));
+        }
+
+        window.addEventListener('error', function (event) {
+          var target = event && event.target;
+          if (target && (target.tagName === 'SCRIPT' || target.tagName === 'LINK')) {
+            var url = target.src || target.href || '';
+            if (url && url.indexOf(window.location.origin + '/assets/') === 0) {
+              recoverApp();
+              return;
+            }
+          }
+          if (event && isChunkFailure(event.message)) {
+            recoverApp();
+          }
+        }, true);
+
+        window.addEventListener('unhandledrejection', function (event) {
+          var reason = event && event.reason;
+          var msg = reason && (reason.message || reason);
+          if (isChunkFailure(msg)) {
+            recoverApp();
+          }
+        });
+      })();
+    </script>
   </head>
   <body class="bg-[#f4f1ec] text-[#1a1815] dark:bg-[#0e0f11] dark:text-[#f2eee7] antialiased transition-colors duration-200 selection:bg-[#d96b27]/25 selection:text-[#1a1815] dark:selection:text-[#ffd8b8]">
     <div id="root"></div>
+    <noscript>Ative o JavaScript para usar o OutlandersBuilds.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

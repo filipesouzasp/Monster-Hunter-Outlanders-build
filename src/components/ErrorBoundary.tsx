@@ -40,9 +40,20 @@ export class ErrorBoundary extends React.Component<
             <p className="text-sm text-[#5d574e] dark:text-[#b5b0a6] leading-relaxed">
               Não foi possível concluir a operação agora. Verifique sua conexão e recarregue para continuar explorando o OutlandersBuilds.
             </p>
+            {this.state.message && (
+              <p className="text-xs font-mono text-[#7a7368] dark:text-[#8f897e] break-words">
+                {this.state.message}
+              </p>
+            )}
             <button
               type="button"
-              onClick={() => window.location.reload()}
+              onClick={() => {
+                if (typeof window.__obRecoverApp === 'function') {
+                  window.__obRecoverApp();
+                } else {
+                  window.location.reload();
+                }
+              }}
               className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium bg-[#d96b27] text-white rounded-lg hover:bg-[#c25d1f] transition-colors whitespace-nowrap"
             >
               <RotateCcw className="w-4 h-4" />

@@ -63,8 +63,12 @@ export const ItemLanguageProvider: React.FC<{ children: React.ReactNode }> = ({
 }) => {
   const [lang, setLangState] = useState<ItemLanguage>(() => {
     if (typeof window === 'undefined') return 'pt';
-    const saved = window.localStorage.getItem(STORAGE_KEY);
-    return saved === 'en' ? 'en' : 'pt';
+    try {
+      const saved = window.localStorage.getItem(STORAGE_KEY);
+      return saved === 'en' ? 'en' : 'pt';
+    } catch {
+      return 'pt';
+    }
   });
 
   useEffect(() => {
