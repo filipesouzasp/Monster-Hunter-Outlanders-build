@@ -83,3 +83,59 @@ export async function shareGuide(
   const copied = await copyGuideUrl(guide.id);
   return copied ? 'copied' : 'error';
 }
+
+export function getSiteShareUrl(): string {
+  if (typeof window === 'undefined') return '';
+  const url = new URL(window.location.href);
+  url.search = '';
+  url.hash = '';
+  return url.toString();
+}
+
+async function copyText(text: string): Promise<boolean> {
+  if (!text) return false;
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // fall through to textarea fallback
+  }
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function shareSite(): Promise<ShareGuideResult> {
+  const url = getSiteShareUrl();
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    try {
+      await navigator.share({
+        title: 'OutlandersBuilds — Builds de Monster Hunter Outlanders',
+        text: 'Confira builds reais, armas, armaduras, Visages, Pets e Percepções de Monster Hunter Outlanders em português.',
+        url,
+      });
+      return 'shared';
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return 'cancelled';
+      }
+      // Fall through to clipboard copy if Web Share fails
+    }
+  }
+  const copied = await copyText(url);
+  return copied ? 'copied' : 'error';
+}
+

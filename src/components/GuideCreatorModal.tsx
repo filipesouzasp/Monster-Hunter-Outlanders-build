@@ -463,7 +463,13 @@ export const GuideCreatorModal: React.FC<GuideCreatorModalProps> = ({
   const addSkill = (val: string) => {
     const clean = val.trim().slice(0, GUIDE_LIMITS.STEP_MAX);
     if (!clean || prioritySkills.includes(clean)) return;
-    if (prioritySkills.length >= GUIDE_LIMITS.SKILLS_MAX) return;
+    if (prioritySkills.length >= GUIDE_LIMITS.SKILLS_MAX) {
+      setError(
+        `Limite de ${GUIDE_LIMITS.SKILLS_MAX} itens entre skills e Percepções atingido. Remova um item da lista para adicionar outro.`
+      );
+      return;
+    }
+    setError(null);
     setPrioritySkills([...prioritySkills, clean]);
     setNewSkill('');
   };
@@ -602,7 +608,7 @@ export const GuideCreatorModal: React.FC<GuideCreatorModalProps> = ({
             {[
               { id: 1 as const, short: '1. Herói', full: '1. Personagem & título' },
               { id: 2 as const, short: '2. Gear & Pet', full: '2. Arma, Sets, Visage & Pet' },
-              { id: 3 as const, short: '3. Skills & 2ª', full: '3. Skills, rotação & 2ª build' },
+              { id: 3 as const, short: '3. Skills/Percep.', full: '3. Skills, Percepções & 2ª build' },
             ].map((s) => (
               <button
                 key={s.id}
@@ -1402,9 +1408,12 @@ export const GuideCreatorModal: React.FC<GuideCreatorModalProps> = ({
                           Percepções de {selectedChar.name} (Insights)
                         </h4>
                         <p className="text-[11px] text-[#6f6960] dark:text-[#9d988f]">
-                          Prioridade <strong>{selectedInsights.priority}</strong> · Selecione os nós equipados na sua build (entra junto com as skills prioritárias; limite {GUIDE_LIMITS.SKILLS_MAX} itens).
+                          Prioridade <strong>{selectedInsights.priority}</strong> · Selecione os nós equipados na sua build (salvo junto com as skills prioritárias).
                         </p>
                       </div>
+                      <span className="text-[11px] font-mono tabular-nums font-semibold text-[#b56a0e] dark:text-[#f0b65e]">
+                        {prioritySkills.length}/{GUIDE_LIMITS.SKILLS_MAX} itens na lista
+                      </span>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

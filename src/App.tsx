@@ -31,7 +31,7 @@ import { GuideCreatorModal } from './components/GuideCreatorModal';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { useItemLanguage } from './lib/itemLanguage';
-import { copyGuideUrl, getGuideShareUrl, shareGuide } from './lib/shareGuide';
+import { copyGuideUrl, getGuideShareUrl, shareGuide, shareSite } from './lib/shareGuide';
 
 type SectionId = 'personagens' | 'itens' | 'builds' | 'atualizacoes';
 
@@ -177,6 +177,17 @@ export default function App() {
     setToast('Você saiu da sua conta.');
   };
 
+  const handleShareSite = async () => {
+    const res = await shareSite();
+    if (res === 'shared') {
+      setToast('Site compartilhado!');
+    } else if (res === 'copied') {
+      setToast('Link do site copiado!');
+    } else if (res === 'error') {
+      setToast('Não foi possível copiar o link.');
+    }
+  };
+
   const openCreator = (char?: CharacterData | null) => {
     setEditingGuide(null);
     setCreatorInitialChar(char ?? null);
@@ -287,6 +298,15 @@ export default function App() {
             <PWAInstallButton compact />
             <button
               type="button"
+              onClick={() => void handleShareSite()}
+              aria-label="Compartilhar site"
+              title="Compartilhar site"
+              className="p-2 rounded-lg border border-black/[0.1] dark:border-white/[0.12] text-[#4f4a42] dark:text-[#cfc9bf] hover:text-[#c25d1f] dark:hover:text-[#f08b49] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-colors cursor-pointer shrink-0"
+            >
+              <Share2 className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
               onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
               aria-label={theme === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'}
               title={theme === 'dark' ? 'Tema claro' : 'Tema escuro'}
@@ -328,8 +348,19 @@ export default function App() {
                 {item.label}
               </button>
             ))}
-            <div className="pt-2 mt-1 border-t border-black/[0.06] dark:border-white/[0.08]">
+            <div className="pt-2 mt-1 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-col gap-2">
               <PWAInstallButton />
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  void handleShareSite();
+                }}
+                className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 text-xs font-semibold rounded-lg border border-black/[0.12] dark:border-white/[0.14] text-[#1a1815] dark:text-[#f2eee7] hover:bg-black/[0.05] dark:hover:bg-white/[0.08] cursor-pointer"
+              >
+                <Share2 className="w-4 h-4" />
+                Compartilhar site
+              </button>
             </div>
           </div>
         )}
@@ -530,6 +561,14 @@ export default function App() {
                 {item.label}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => void handleShareSite()}
+              className="inline-flex items-center gap-1.5 font-medium text-[#b56a0e] dark:text-[#f0b65e] hover:underline cursor-pointer"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              Compartilhar site
+            </button>
           </div>
         </div>
       </footer>
